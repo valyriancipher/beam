@@ -1,0 +1,103 @@
+name: Build ValyrianBeam APK & EXE
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install pywebview and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install pywebview pyinstaller
+
+      - name: Stage web assets and build ValyrianBeam.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build_web | Out-Null
+          Copy-Item index.html, favicon.ico, favicon.svg, apple-touch-icon.png build_web/
+          pyinstaller --noconfirm --onefile --windowed `
+            --name ValyrianBeam `
+            --icon favicon.ico `
+            --add-data "build_web;web" `
+            desktop/valyrian_beam_desktop.py
+
+      - name: Upload ValyrianBeam.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ValyrianBeam-Windows-EXE
+          path: dist/ValyrianBeam.exe
+
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build ValyrianBeam.apk
+        working-directory: android
+        run: |
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../ValyrianBeam.apk
+
+      - name: Upload ValyrianBeam.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ValyrianBeam-Android-APK
+          path: ValyrianBeam.apk
+
+  publish-release:
+    needs: [ build-windows-exe, build-android-apk ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows EXE
+        uses: actions/download-artifact@v4
+        with:
+          name: ValyrianBeam-Windows-EXE
+          path: release_assets
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ValyrianBeam-Android-APK
+          path: release_assets
+
+      - name: Publish v1.1.0 Release with APK & EXE
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.1.0
+          name: "ValyrianBeam v1.1.0 — Windows EXE & Android APK"
+          body: |
+            ## ValyrianBeam v1.1.0 — AirDrop Over Sound
+            - **ValyrianBeam.exe** — Standalone Windows 10/11 desktop app (zero install, Edge WebView2 + full microphone & WebRTC P2P support)
+            - **ValyrianBeam.apk** — Native Android app with microphone acoustic chirp listener, file/gallery picker, and direct Downloads saving
+            - **Live Web App:** https://valyriancipher.github.io/beam/
+          files: |
+            release_assets/ValyrianBeam.exe
+            release_assets/ValyrianBeam.apk
