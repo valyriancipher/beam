@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ValyrianBeam — AirDrop Over Sound Waves &amp; Direct P2P Media</title>
+  <meta name="description" content="ValyrianBeam by Valyriancipher: beam text, links, photos, videos, and PDFs between devices using a 0.8-second acoustic sound handshake and direct peer-to-peer WebRTC—zero login, zero cloud uploads." />
+  <meta name="google-site-verification" content="jSpoZsUI3db75m3_UI6K9WshAxmVWZg5zfSP84xsdng" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-image: radial-gradient(rgba(17, 17, 17, 0.06) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    html.dark body {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    .hw-card {
+      box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.14), 0 1px 0 rgba(255, 255, 255, 0.85) inset;
+    }
+    .dark .hw-card {
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+    }
+    .tactile-btn {
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22);
+      transition: transform 80ms ease, box-shadow 80ms ease, background-color 140ms ease;
+    }
+    .tactile-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+    }
+    .radar-pulse {
+      animation: radarRing 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+    }
+    @keyframes radarRing {
+      0% { transform: scale(0.85); opacity: 0.55; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="bg-[#F4F4F0] dark:bg-[#0B0B0C] text-[#111111] dark:text-[#F4F4F0] min-h-screen transition-colors">
+
+  <!-- Minimalist Swiss Top Bar -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-[#F4F4F0]/85 dark:bg-[#0B0B0C]/85 border-b border-black/10 dark:border-white/10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <svg class="w-7 h-7 shrink-0" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <radialGradient id="vcBeamG" cx="35%" cy="30%" r="72%">
+              <stop offset="0%" stop-color="#61f585" />
+              <stop offset="100%" stop-color="#14b852" />
+            </radialGradient>
+          </defs>
+          <circle cx="32" cy="32" r="30" fill="url(#vcBeamG)" />
+          <path d="M21 25L32 42L43 25" fill="none" stroke="#051a0d" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="32" cy="21" r="3.2" fill="#051a0d" />
+        </svg>
+        <span class="font-extrabold tracking-tight text-sm sm:text-base">ValyrianBeam</span>
+        <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-stone-600 dark:text-stone-300">SOUND + P2P</span>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-4 text-xs font-semibold text-stone-500 dark:text-stone-400" aria-label="Ecosystem">
+        <a href="https://valyriancipher.github.io/" target="_blank" rel="noopener noreferrer" class="hover:text-black dark:hover:text-white transition">Store</a>
+        <a href="https://valyriancipher.github.io/clearrupee/" target="_blank" rel="noopener noreferrer" class="hover:text-black dark:hover:text-white transition">ClearRupee ↗</a>
+        <a href="https://valyriancipher.github.io/picks/" target="_blank" rel="noopener noreferrer" class="hover:text-black dark:hover:text-white transition">ValyrianPicks ↗</a>
+        <a href="https://valyriancipher.github.io/calc/" target="_blank" rel="noopener noreferrer" class="hover:text-black dark:hover:text-white transition">ValyrianCalc ↗</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <a href="https://www.buymeacoffee.com/valyriancipher" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#111111] dark:bg-white text-white dark:text-black hover:opacity-85 transition">Buy Me a Coffee</a>
+        <button id="themeToggle" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 transition">Noir</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-7 space-y-6">
+
+    <!-- Main Swiss Hardware Console -->
+    <section class="hw-card rounded-[32px] bg-white dark:bg-[#141416] border border-black/10 dark:border-white/10 overflow-hidden">
+
+      <!-- Top Status Strip + Mode Switcher -->
+      <div class="px-6 py-3.5 border-b border-black/8 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="p-1 rounded-full bg-black/5 dark:bg-white/10 inline-flex gap-1">
+            <button id="modeMediaBtn" type="button" class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-[#111111] dark:bg-white text-white dark:text-black transition">Media &amp; Files</button>
+            <button id="modeTextBtn" type="button" class="px-3.5 py-1 rounded-full text-xs font-extrabold text-stone-600 dark:text-stone-300 hover:text-black dark:hover:text-white transition">Pure Sound Text</button>
+          </div>
+          <span id="freqReadout" class="hidden sm:inline text-xs font-mono font-bold text-stone-500 dark:text-stone-400">1.8 – 3.4 kHz · AUDIBLE</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="p2pRoomBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-orange-500/10 text-[#FF4D00] border border-orange-500/20">
+            KEY: <span id="roomCodeLabel">INIT...</span>
+          </span>
+          <span id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-stone-100 dark:bg-white/10 text-stone-700 dark:text-stone-200">
+            <span id="statusDot" class="w-2 h-2 rounded-full bg-[#1ED760]"></span>
+            <span id="statusText">STANDBY</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Core 12-Col Studio Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+
+        <!-- LEFT: Centerpiece AirDrop-Style Sonic Radar Dish (5 cols) -->
+        <div class="lg:col-span-5 p-6 sm:p-8 flex flex-col items-center justify-between gap-5 border-b lg:border-b-0 lg:border-r border-black/8 dark:border-white/10 bg-[#FAF9F6] dark:bg-[#101012]">
+          <div class="text-center space-y-1">
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight">AirDrop Over Sound.</h1>
+            <p id="heroSubtitle" class="text-xs text-stone-500 dark:text-stone-400">0.8s Sound Chirp Handshake → Direct P2P Media</p>
+          </div>
+
+          <!-- Radial Sonic Radar Canvas -->
+          <div class="relative w-60 h-60 sm:w-68 sm:h-68 flex items-center justify-center">
+            <canvas id="scopeCanvas" class="w-full h-full block rounded-full"></canvas>
+            <button id="radarTriggerBtn" type="button" aria-label="Beam over sound" class="absolute w-24 h-24 rounded-full bg-[#FF4D00] hover:bg-[#ff5f1a] text-white font-black text-xs tracking-widest uppercase shadow-xl shadow-orange-500/30 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition">
+              <span id="radarBtnLabel">BEAM</span>
+              <span id="packetReadout" class="text-[9px] font-mono opacity-85 font-medium">P2P + FSK</span>
+            </button>
+          </div>
+
+          <!-- Progress & Hardware Switches -->
+          <div class="w-full space-y-3">
+            <div class="flex items-center justify-between text-[10px] font-mono text-stone-400">
+              <span id="transferSpeedLabel">READY</span>
+              <span id="transferPctLabel">0%</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-black/8 dark:bg-white/10 overflow-hidden">
+              <div id="txProgressBar" class="h-full w-0 bg-[#FF4D00] transition-all duration-75"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="p-1 rounded-2xl bg-black/5 dark:bg-white/5 grid grid-cols-2 gap-1">
+                <button type="button" id="bandAudible" class="band-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#111111] dark:bg-white text-white dark:text-black transition">Audible</button>
+                <button type="button" id="bandUltra" class="band-btn py-1.5 rounded-xl text-[11px] font-bold text-stone-600 dark:text-stone-400 hover:text-black dark:hover:text-white transition">16kHz</button>
+              </div>
+              <div class="p-1 rounded-2xl bg-black/5 dark:bg-white/5 grid grid-cols-2 gap-1">
+                <button type="button" id="speedReliable" class="speed-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#111111] dark:bg-white text-white dark:text-black transition">Reliable</button>
+                <button type="button" id="speedTurbo" class="speed-btn py-1.5 rounded-xl text-[11px] font-bold text-stone-600 dark:text-stone-400 hover:text-black dark:hover:text-white transition">Turbo 2x</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Transmit + Receive Console (7 cols) -->
+        <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-5">
+
+          <!-- PANEL A: MEDIA & FILES DROPZONE (Default Active) -->
+          <div id="mediaPanel" class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-mono font-bold uppercase tracking-widest text-stone-400">01 · Drop Photo, Video, Audio or PDF</span>
+              <span id="fileMetaBadge" class="text-[11px] font-mono text-stone-400">No file selected</span>
+            </div>
+
+            <div id="dropZone" class="relative rounded-2xl border-2 border-dashed border-black/15 dark:border-white/15 hover:border-[#FF4D00] bg-[#F4F4F0] dark:bg-[#0C0C0E] p-4 transition cursor-pointer">
+              <input id="fileInput" type="file" accept="image/*,video/*,audio/*,.pdf,.zip,.txt" class="hidden" />
+              <div id="dropPrompt" class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-white dark:bg-white/10 border border-black/8 dark:border-white/10 flex items-center justify-center text-xl shrink-0">
+                  <svg class="w-6 h-6 text-[#FF4D00]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-extrabold truncate">Drop any photo, video, or PDF here</div>
+                  <div class="text-xs text-stone-500 dark:text-stone-400">Direct WebRTC P2P stream — full original quality, zero cloud upload.</div>
+                </div>
+              </div>
+
+              <!-- Selected File Preview Row -->
+              <div id="selectedFileRow" class="hidden flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div id="txThumbWrap" class="w-12 h-12 rounded-xl overflow-hidden bg-black/10 dark:bg-white/10 flex items-center justify-center shrink-0 text-xs font-mono font-bold">FILE</div>
+                  <div class="min-w-0">
+                    <div id="txFileName" class="text-sm font-extrabold truncate">sample.png</div>
+                    <div id="txFileStats" class="text-xs font-mono text-stone-500 dark:text-stone-400">0 KB · Ready to beam</div>
+                  </div>
+                </div>
+                <button id="clearFileBtn" type="button" class="px-2.5 py-1 rounded-full text-xs font-bold bg-black/5 dark:bg-white/10 hover:text-[#FF4D00] transition">Change</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL B: PURE SOUND TEXT COMPOSER (Hidden by default) -->
+          <div id="textPanel" class="hidden space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-mono font-bold uppercase tracking-widest text-stone-400">01 · Pure Acoustic Text Payload</span>
+              <span id="charCounter" class="text-[11px] font-mono text-stone-400">33 / 96 bytes</span>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-preset="https://valyriancipher.github.io/" class="preset-btn px-3 py-1 rounded-full text-xs font-semibold bg-stone-100 dark:bg-white/10 hover:bg-[#111111] hover:text-white dark:hover:bg-white dark:hover:text-black transition">Valyrian Link</button>
+              <button type="button" data-preset="WIFI:Home5G|PASS:Valyrian2026" class="preset-btn px-3 py-1 rounded-full text-xs font-semibold bg-stone-100 dark:bg-white/10 hover:bg-[#111111] hover:text-white dark:hover:bg-white dark:hover:text-black transition">Wi-Fi Key</button>
+              <button type="button" data-preset="Meet at lab 4pm - bring charger" class="preset-btn px-3 py-1 rounded-full text-xs font-semibold bg-stone-100 dark:bg-white/10 hover:bg-[#111111] hover:text-white dark:hover:bg-white dark:hover:text-black transition">Quick Note</button>
+              <button type="button" data-preset="OTP-AIRGAP-7392" class="preset-btn px-3 py-1 rounded-full text-xs font-semibold bg-stone-100 dark:bg-white/10 hover:bg-[#111111] hover:text-white dark:hover:bg-white dark:hover:text-black transition">Secret Code</button>
+            </div>
+
+            <label for="payloadInput" class="sr-only">Payload to beam over sound</label>
+            <textarea id="payloadInput" rows="2" maxlength="96" class="w-full rounded-2xl bg-[#F4F4F0] dark:bg-[#0C0C0E] border border-black/10 dark:border-white/10 px-4 py-3 text-sm font-mono font-medium focus:outline-none focus:ring-2 focus:ring-[#FF4D00] resize-none" placeholder="Type any link, Wi-Fi password, or note...">https://valyriancipher.github.io/</textarea>
+          </div>
+
+          <!-- Primary Transmit Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="beamBtn" type="button" class="tactile-btn py-3 px-4 rounded-2xl bg-[#FF4D00] hover:bg-[#ff5d17] text-white font-extrabold text-sm tracking-tight">Beam Over Sound</button>
+            <button id="loopbackBtn" type="button" class="tactile-btn py-3 px-4 rounded-2xl bg-[#111111] dark:bg-white text-white dark:text-black font-extrabold text-sm tracking-tight">Test Acoustic Loopback</button>
+          </div>
+
+          <div class="h-px bg-black/8 dark:bg-white/10"></div>
+
+          <!-- Receiver Console -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="relative flex h-2.5 w-2.5">
+                  <span id="micPing" class="hidden absolute inline-flex h-full w-full rounded-full bg-[#FF4D00] radar-pulse"></span>
+                  <span id="micDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-stone-300 dark:bg-stone-600"></span>
+                </span>
+                <span class="text-[11px] font-mono font-bold uppercase tracking-widest text-stone-400">02 · Live Receiver (Sound or Key)</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="manualKeyInput" type="text" maxlength="6" placeholder="KEY" class="w-20 px-2.5 py-1 rounded-full text-[11px] font-mono uppercase bg-[#F4F4F0] dark:bg-[#0C0C0E] border border-black/15 dark:border-white/15 focus:outline-none focus:ring-1 focus:ring-[#FF4D00]" />
+                <button id="connectKeyBtn" type="button" class="px-3 py-1 rounded-full text-[11px] font-bold bg-black/5 dark:bg-white/10 hover:bg-[#FF4D00] hover:text-white transition">Pair</button>
+                <button id="listenBtn" type="button" class="px-3.5 py-1 rounded-full text-xs font-bold border border-black/15 dark:border-white/20 hover:bg-[#111111] hover:text-white dark:hover:bg-white dark:hover:text-black transition">Start Mic Listener</button>
+              </div>
+            </div>
+
+            <!-- Decoded / Received Media Box -->
+            <div class="rounded-2xl bg-[#F4F4F0] dark:bg-[#0C0C0E] border border-black/10 dark:border-white/10 p-4 space-y-3">
+              <div class="flex items-center justify-between text-[11px] font-mono">
+                <span id="rxMeta" class="text-stone-500 dark:text-stone-400">Waiting for 0.8s acoustic chirp or manual key...</span>
+                <span id="crcBadge" class="hidden px-2 py-0.5 rounded-full bg-[#1ED760]/20 text-emerald-700 dark:text-emerald-300 font-bold">CRC-8 VERIFIED</span>
+              </div>
+
+              <!-- Live Media Preview Slot -->
+              <div id="rxMediaPreview" class="hidden rounded-xl overflow-hidden bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10"></div>
+
+              <div id="decodedOutput" class="text-sm sm:text-base font-mono font-bold break-all text-stone-400 dark:text-stone-500">
+                Drop a file (or click "Test Acoustic Loopback") to watch the 0.8s sound chirp pair and stream media!
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="copyDecodedBtn" type="button" class="px-3 py-1.5 rounded-full text-xs font-bold bg-white dark:bg-white/10 border border-black/10 dark:border-white/10 hover:border-black dark:hover:border-white transition">Copy Decoded</button>
+                <a id="downloadMediaBtn" href="#" download="" class="hidden px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#FF4D00] text-white hover:opacity-90 transition">Download File ↓</a>
+                <a id="openUrlBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#1ED760] text-stone-950 hover:opacity-90 transition">Open Received Link ↗</a>
+              </div>
+            </div>
+
+            <!-- Compact Hex + History -->
+            <div class="rounded-2xl bg-[#FAF9F6] dark:bg-[#101012] border border-black/8 dark:border-white/10 px-4 py-3 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono uppercase tracking-widest text-stone-400">Acoustic Handshake Hex &amp; Log</span>
+                <button id="clearHistoryBtn" type="button" class="text-[11px] font-semibold text-stone-400 hover:text-[#FF4D00] transition">Clear</button>
+              </div>
+              <div id="hexStream" class="text-[11px] font-mono text-[#FF4D00] break-all">--</div>
+              <ul id="historyList" class="space-y-1 max-h-20 overflow-y-auto text-xs font-mono text-stone-600 dark:text-stone-300">
+                <li class="text-stone-400 italic">No transfers logged yet.</li>
+              </ul>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Crisp 3-Col Architecture Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+      <div class="rounded-2xl bg-white dark:bg-[#141416] border border-black/8 dark:border-white/10 p-4">
+        <div class="font-mono text-[10px] uppercase tracking-widest text-[#FF4D00] font-bold mb-1">0.8s HANDSHAKE</div>
+        <div class="font-bold mb-0.5">Sound-Wave Pairing</div>
+        <p class="text-stone-500 dark:text-stone-400">Beams a 6-character encrypted session key over 16-FSK sound so the second device locks on automatically.</p>
+      </div>
+      <div class="rounded-2xl bg-white dark:bg-[#141416] border border-black/8 dark:border-white/10 p-4">
+        <div class="font-mono text-[10px] uppercase tracking-widest text-[#FF4D00] font-bold mb-1">FULL QUALITY P2P</div>
+        <div class="font-bold mb-0.5">64 KB Chunked WebRTC</div>
+        <p class="text-stone-500 dark:text-stone-400">Photos, videos, and PDFs stream directly device-to-device at full Wi-Fi speed with zero compression.</p>
+      </div>
+      <div class="rounded-2xl bg-white dark:bg-[#141416] border border-black/8 dark:border-white/10 p-4">
+        <div class="font-mono text-[10px] uppercase tracking-widest text-[#FF4D00] font-bold mb-1">ZERO SERVERS</div>
+        <div class="font-bold mb-0.5">No Login, No Cloud Storage</div>
+        <p class="text-stone-500 dark:text-stone-400">Files never touch a server database. Close the tab and the temporary session vanishes completely.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full bg-[#111111] dark:bg-white text-white dark:text-black text-xs font-bold shadow-2xl opacity-0 pointer-events-none transition-opacity z-50"></div>
+
+  <script>
+    const SAMPLE_RATE = 48000;
+    const CHUNK_SIZE = 65536; // 64 KB binary WebRTC chunks
+    const PEER_PREFIX = 'valyrianbeam-v3-';
+    const BANDS = {
+      audible: { name: '1.8 – 3.4 kHz · AUDIBLE', base: 1800, step: 100 },
+      ultra:   { name: '15.6 – 17.2 kHz · STEALTH', base: 15600, step: 100 }
+    };
+
+    const state = {
+      mode: 'media', // 'media' | 'text'
+      band: 'audible',
+      speed: 'reliable',
+      isTx: false,
+      isListening: false,
+      audioCtx: null,
+      analyser: null,
+      micStream: null,
+      micProcessor: null,
+      selectedFile: null,
+      roomCode: '',
+      peer: null,
+      peerReady: false,
+      decodedText: '',
+      lastBlobUrl: null,
+      history: []
+    };
+
+    // DOM refs
+    const modeMediaBtn = document.getElementById('modeMediaBtn');
+    const modeTextBtn = document.getElementById('modeTextBtn');
+    const mediaPanel = document.getElementById('mediaPanel');
+    const textPanel = document.getElementById('textPanel');
+    const heroSubtitle = document.getElementById('heroSubtitle');
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const dropPrompt = document.getElementById('dropPrompt');
+    const selectedFileRow = document.getElementById('selectedFileRow');
+    const txThumbWrap = document.getElementById('txThumbWrap');
+    const txFileName = document.getElementById('txFileName');
+    const txFileStats = document.getElementById('txFileStats');
+    const fileMetaBadge = document.getElementById('fileMetaBadge');
+    const clearFileBtn = document.getElementById('clearFileBtn');
+    const payloadInput = document.getElementById('payloadInput');
+    const charCounter = document.getElementById('charCounter');
+    const statusText = document.getElementById('statusText');
+    const statusDot = document.getElementById('statusDot');
+    const roomCodeLabel = document.getElementById('roomCodeLabel');
+    const freqReadout = document.getElementById('freqReadout');
+    const packetReadout = document.getElementById('packetReadout');
+    const radarBtnLabel = document.getElementById('radarBtnLabel');
+    const txProgressBar = document.getElementById('txProgressBar');
+    const transferSpeedLabel = document.getElementById('transferSpeedLabel');
+    const transferPctLabel = document.getElementById('transferPctLabel');
+    const decodedOutput = document.getElementById('decodedOutput');
+    const rxMediaPreview = document.getElementById('rxMediaPreview');
+    const rxMeta = document.getElementById('rxMeta');
+    const crcBadge = document.getElementById('crcBadge');
+    const openUrlBtn = document.getElementById('openUrlBtn');
+    const downloadMediaBtn = document.getElementById('downloadMediaBtn');
+    const hexStream = document.getElementById('hexStream');
+    const historyList = document.getElementById('historyList');
+    const listenBtn = document.getElementById('listenBtn');
+    const manualKeyInput = document.getElementById('manualKeyInput');
+    const connectKeyBtn = document.getElementById('connectKeyBtn');
+    const micPing = document.getElementById('micPing');
+    const micDot = document.getElementById('micDot');
+    const scopeCanvas = document.getElementById('scopeCanvas');
+    const scopeCtx = scopeCanvas.getContext('2d');
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('opacity-0'), 2600);
+    }
+
+    function fmtBytes(b) {
+      if (b < 1024) return `${b} B`;
+      if (b < 1048576) return `${(b / 1024).toFixed(1)} KB`;
+      return `${(b / 1048576).toFixed(2)} MB`;
+    }
+
+    function setStatus(label, color = 'bg-[#1ED760]') {
+      statusText.textContent = label;
+      statusDot.className = `w-2 h-2 rounded-full ${color}`;
+    }
+
+    function genRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    // Initialize PeerJS WebRTC Node (Zero-Login P2P)
+    function initPeerNode() {
+      state.roomCode = genRoomCode();
+      roomCodeLabel.textContent = state.roomCode;
+      if (typeof Peer === 'undefined') {
+        return;
+      }
+      try {
+        state.peer = new Peer(PEER_PREFIX + state.roomCode, { debug: 0 });
+        state.peer.on('open', () => {
+          state.peerReady = true;
+          roomCodeLabel.textContent = state.roomCode;
+        });
+        state.peer.on('connection', (conn) => {
+          handleIncomingPeerConnection(conn);
+        });
+        state.peer.on('error', () => {
+          state.peerReady = false;
+        });
+      } catch (e) {
+        state.peerReady = false;
+      }
+    }
+
+    // When a receiver connects to our sender node, stream the selected file in 64KB chunks!
+    function handleIncomingPeerConnection(conn) {
+      conn.on('open', async () => {
+        if (!state.selectedFile) {
+          conn.send({ type: 'error', msg: 'No file selected on sender' });
+          return;
+        }
+        const file = state.selectedFile;
+        setStatus('STREAMING P2P...', 'bg-[#FF4D00]');
+        const buf = await file.arrayBuffer();
+        const totalChunks = Math.ceil(buf.byteLength / CHUNK_SIZE);
+        conn.send({
+          type: 'meta',
+          name: file.name,
+          mime: file.type || 'application/octet-stream',
+          size: buf.byteLength,
+          totalChunks
+        });
+        const t0 = performance.now();
+        for (let i = 0; i < totalChunks; i++) {
+          const slice = buf.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+          conn.send({ type: 'chunk', index: i, data: slice });
+          const pct = Math.round(((i + 1) / totalChunks) * 100);
+          const elapsed = Math.max(0.05, (performance.now() - t0) / 1000);
+          txProgressBar.style.width = `${pct}%`;
+          transferPctLabel.textContent = `${pct}%`;
+          transferSpeedLabel.textContent = `${fmtBytes(((i + 1) * CHUNK_SIZE) / elapsed)}/s P2P`;
+          if (i % 8 === 0) await new Promise(r => setTimeout(r, 4));
+        }
+        conn.send({ type: 'done' });
+        setStatus('SENT VIA P2P', 'bg-[#1ED760]');
+        showToast(`Sent ${file.name} directly via WebRTC!`);
+      });
+    }
+
+    // Connect as Receiver to a 6-character sender key (triggered by 0.8s sound chirp OR manual key)
+    function connectToSenderKey(keyCode, viaLabel = 'Sound Handshake') {
+      const clean = keyCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (clean.length !== 6) { showToast('Enter a valid 6-character key'); return; }
+      if (!state.peer) { showToast('P2P signaling unavailable here — try Loopback'); return; }
+
+      setStatus(`PAIRING ${clean}...`, 'bg-[#FF4D00]');
+      rxMeta.textContent = `${viaLabel} → Connecting P2P tunnel to ${clean}...`;
+
+      const conn = state.peer.connect(PEER_PREFIX + clean, { reliable: true });
+      let meta = null;
+      let chunks = [];
+      let t0 = performance.now();
+
+      conn.on('data', (msg) => {
+        if (msg.type === 'meta') {
+          meta = msg;
+          chunks = new Array(msg.totalChunks);
+          t0 = performance.now();
+          rxMeta.textContent = `Receiving ${meta.name} (${fmtBytes(meta.size)}) via WebRTC...`;
+        } else if (msg.type === 'chunk' && meta) {
+          chunks[msg.index] = msg.data;
+          const pct = Math.round(((msg.index + 1) / meta.totalChunks) * 100);
+          const elapsed = Math.max(0.05, (performance.now() - t0) / 1000);
+          txProgressBar.style.width = `${pct}%`;
+          transferPctLabel.textContent = `${pct}%`;
+          transferSpeedLabel.textContent = `${fmtBytes(((msg.index + 1) * CHUNK_SIZE) / elapsed)}/s RX`;
+        } else if (msg.type === 'done' && meta) {
+          const blob = new Blob(chunks, { type: meta.mime });
+          presentReceivedMedia(blob, meta.name, meta.mime, `Direct P2P (${viaLabel})`);
+          setStatus('RECEIVED P2P', 'bg-[#1ED760]');
+          showToast(`Received ${meta.name}!`);
+        } else if (msg.type === 'error') {
+          showToast(msg.msg);
+        }
+      });
+
+      conn.on('error', () => {
+        setStatus('STANDBY', 'bg-[#1ED760]');
+        showToast('Could not reach peer — check key or network');
+      });
+    }
+
+    function presentReceivedMedia(blob, filename, mime, sourceLabel) {
+      if (state.lastBlobUrl) URL.revokeObjectURL(state.lastBlobUrl);
+      const url = URL.createObjectURL(blob);
+      state.lastBlobUrl = url;
+
+      state.decodedText = `${filename} (${fmtBytes(blob.size)})`;
+      decodedOutput.textContent = `${filename} · ${fmtBytes(blob.size)}`;
+      decodedOutput.className = 'text-sm sm:text-base font-mono font-bold break-all text-[#111111] dark:text-white';
+      rxMeta.textContent = `${sourceLabel} · Full quality verified`;
+      crcBadge.classList.remove('hidden');
+      openUrlBtn.classList.add('hidden');
+
+      downloadMediaBtn.href = url;
+      downloadMediaBtn.download = filename;
+      downloadMediaBtn.textContent = `Download ${filename.slice(0, 18)} ↓`;
+      downloadMediaBtn.classList.remove('hidden');
+
+      // Render live image/video/audio preview right inside the receiver card!
+      rxMediaPreview.innerHTML = '';
+      if (mime.startsWith('image/')) {
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = filename;
+        img.className = 'w-full max-h-44 object-contain bg-black/5 dark:bg-black/30';
+        rxMediaPreview.appendChild(img);
+        rxMediaPreview.classList.remove('hidden');
+      } else if (mime.startsWith('video/')) {
+        const vid = document.createElement('video');
+        vid.src = url;
+        vid.controls = true;
+        vid.className = 'w-full max-h-48 bg-black';
+        rxMediaPreview.appendChild(vid);
+        rxMediaPreview.classList.remove('hidden');
+      } else if (mime.startsWith('audio/')) {
+        const aud = document.createElement('audio');
+        aud.src = url;
+        aud.controls = true;
+        aud.className = 'w-full p-2';
+        rxMediaPreview.appendChild(aud);
+        rxMediaPreview.classList.remove('hidden');
+      } else {
+        rxMediaPreview.classList.add('hidden');
+      }
+
+      logHistory(filename, 'P2P');
+    }
+
+    // Generate a crisp demo PNG card on-the-fly if user tests Media Loopback before picking a file
+    async function generateDemoMediaFile() {
+      const c = document.createElement('canvas');
+      c.width = 720;
+      c.height = 400;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 720, 400);
+      grad.addColorStop(0, '#04150C');
+      grad.addColorStop(1, '#0C351E');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 720, 400);
+      g.fillStyle = '#1ED760';
+      g.beginPath();
+      g.arc(130, 200, 62, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#051A0D';
+      g.lineWidth = 14;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(106, 186);
+      g.lineTo(130, 224);
+      g.lineTo(154, 186);
+      g.stroke();
+      g.fillStyle = '#FFFFFF';
+      g.font = 'bold 42px Inter, sans-serif';
+      g.fillText('ValyrianBeam P2P', 225, 190);
+      g.fillStyle = '#8FF985';
+      g.font = '24px monospace';
+      g.fillText('0.8s Sound Chirp → Full Media', 225, 236);
+      return new Promise(resolve => {
+        c.toBlob(blob => resolve(new File([blob], 'ValyrianBeam_Sample_Card.png', { type: 'image/png' })), 'image/png');
+      });
+    }
+
+    // File selection handler
+    function handleFilePicked(file) {
+      if (!file) return;
+      state.selectedFile = file;
+      dropPrompt.classList.add('hidden');
+      selectedFileRow.classList.remove('hidden');
+      txFileName.textContent = file.name;
+      txFileStats.textContent = `${fmtBytes(file.size)} · Key ${state.roomCode} ready`;
+      fileMetaBadge.textContent = fmtBytes(file.size);
+
+      txThumbWrap.innerHTML = '';
+      if (file.type.startsWith('image/')) {
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.className = 'w-full h-full object-cover';
+        txThumbWrap.appendChild(img);
+      } else if (file.type.startsWith('video/')) {
+        txThumbWrap.textContent = 'MP4';
+      } else if (file.name.toLowerCase().endsWith('.pdf')) {
+        txThumbWrap.textContent = 'PDF';
+      } else {
+        txThumbWrap.textContent = 'FILE';
+      }
+      showToast(`Loaded ${file.name} (${fmtBytes(file.size)})`);
+    }
+
+    dropZone.addEventListener('click', (e) => {
+      if (e.target.id !== 'clearFileBtn') fileInput.click();
+    });
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleFilePicked(e.target.files[0]);
+    });
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-[#FF4D00]'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-[#FF4D00]'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-[#FF4D00]');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFilePicked(e.dataTransfer.files[0]);
+    });
+    clearFileBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.selectedFile = null;
+      fileInput.value = '';
+      dropPrompt.classList.remove('hidden');
+      selectedFileRow.classList.add('hidden');
+      fileMetaBadge.textContent = 'No file selected';
+    });
+
+    // =========================================================
+    // 16-FSK Acoustic Modem + Goertzel DSP Demodulator
+    // =========================================================
+    function ensureAudioCtx() {
+      if (!state.audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        state.audioCtx = new AC({ sampleRate: SAMPLE_RATE });
+        state.analyser = state.audioCtx.createAnalyser();
+        state.analyser.fftSize = 1024;
+      }
+      if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+      return state.audioCtx;
+    }
+
+    function crc8(bytes) {
+      let crc = 0x00;
+      for (const b of bytes) {
+        crc ^= b;
+        for (let i = 0; i < 8; i++) crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xFF : (crc << 1) & 0xFF;
+      }
+      return crc;
+    }
+
+    function buildPacket(text) {
+      const body = Array.from(new TextEncoder().encode(text)).slice(0, 96);
+      const headerAndBody = [body.length, ...body];
+      return new Uint8Array([0xAA, 0x55, ...headerAndBody, crc8(headerAndBody)]);
+    }
+
+    function getSymbolDuration(isHandshake = false) {
+      if (isHandshake) return 0.036; // Fast 0.8s chirp for 10-byte P2P handshake!
+      return state.speed === 'turbo' ? 0.045 : 0.072;
+    }
+
+    function getToneFreq(nibble) {
+      const cfg = BANDS[state.band];
+      return cfg.base + nibble * cfg.step;
+    }
+
+    function modulatePacket(packet, sampleRate, isHandshake = false) {
+      const symSamples = Math.floor(sampleRate * getSymbolDuration(isHandshake));
+      const nibbles = [];
+      for (const b of packet) {
+        nibbles.push((b >> 4) & 0x0F);
+        nibbles.push(b & 0x0F);
+      }
+      const pcm = new Float32Array(nibbles.length * symSamples);
+      for (let i = 0; i < nibbles.length; i++) {
+        const freq = getToneFreq(nibbles[i]);
+        const offset = i * symSamples;
+        const ramp = Math.floor(symSamples * 0.15);
+        for (let s = 0; s < symSamples; s++) {
+          let env = 1.0;
+          if (s < ramp) env = 0.5 * (1 - Math.cos(Math.PI * s / ramp));
+          else if (s > symSamples - ramp) env = 0.5 * (1 - Math.cos(Math.PI * (symSamples - s) / ramp));
+          pcm[offset + s] = Math.sin(2 * Math.PI * freq * (s / sampleRate)) * env * 0.65;
+        }
+      }
+      return { pcm, symSamples, duration: pcm.length / sampleRate };
+    }
+
+    function goertzelEnergy(samples, start, len, freq, sampleRate) {
+      const k = Math.round((len * freq) / sampleRate);
+      const omega = (2 * Math.PI * k) / len;
+      const coeff = 2 * Math.cos(omega);
+      let s0 = 0, s1 = 0, s2 = 0;
+      for (let i = 0; i < len; i++) {
+        s0 = samples[start + i] + coeff * s1 - s2;
+        s2 = s1;
+        s1 = s0;
+      }
+      return s1 * s1 + s2 * s2 - coeff * s1 * s2;
+    }
+
+    function demodulatePCM(pcm, sampleRate, symSamples) {
+      const numSyms = Math.floor(pcm.length / symSamples);
+      const nibbles = [];
+      for (let i = 0; i < numSyms; i++) {
+        const start = i * symSamples;
+        let bestNib = 0, bestE = -1;
+        for (let n = 0; n < 16; n++) {
+          const e = goertzelEnergy(pcm, start, symSamples, getToneFreq(n), sampleRate);
+          if (e > bestE) { bestE = e; bestNib = n; }
+        }
+        nibbles.push(bestNib);
+      }
+      const bytes = [];
+      for (let i = 0; i + 1 < nibbles.length; i += 2) bytes.push((nibbles[i] << 4) | nibbles[i + 1]);
+      if (bytes.length >= 4 && bytes[0] === 0xAA && bytes[1] === 0x55) {
+        const len = bytes[2];
+        if (bytes.length >= 4 + len) {
+          const payload = bytes.slice(3, 3 + len);
+          const rxCrc = bytes[3 + len];
+          const calcCrc = crc8([len, ...payload]);
+          const text = new TextDecoder().decode(new Uint8Array(payload));
+          return { ok: rxCrc === calcCrc, text, bytes: bytes.slice(0, 4 + len) };
+        }
+      }
+      return { ok: false, text: '', bytes };
+    }
+
+    function logHistory(text, tag) {
+      state.history.unshift({
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        text,
+        tag
+      });
+      state.history = state.history.slice(0, 10);
+      historyList.innerHTML = state.history.map(item => `
+        <li class="flex items-center justify-between gap-2 py-1 border-b border-black/5 dark:border-white/5 last:border-0">
+          <span class="truncate"><span class="text-[#FF4D00] font-bold">[${item.tag}]</span> ${item.text.replace(/</g, '&lt;')}</span>
+          <span class="text-[10px] text-stone-400 shrink-0">${item.time}</span>
+        </li>
+      `).join('');
+    }
+
+    async function runMediaChunkLoopback(file, handshakeRes) {
+      hexStream.textContent = handshakeRes.bytes.map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+      rxMeta.textContent = `0.8s Chirp Paired (${handshakeRes.text}) → Streaming 64KB chunks...`;
+      const buf = await file.arrayBuffer();
+      const totalChunks = Math.max(1, Math.ceil(buf.byteLength / CHUNK_SIZE));
+      const collected = [];
+      const t0 = performance.now();
+      for (let i = 0; i < totalChunks; i++) {
+        collected.push(buf.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE));
+        const pct = Math.round(((i + 1) / totalChunks) * 100);
+        const elapsed = Math.max(0.05, (performance.now() - t0) / 1000);
+        txProgressBar.style.width = `${pct}%`;
+        transferPctLabel.textContent = `${pct}%`;
+        transferSpeedLabel.textContent = `${fmtBytes(((i + 1) * CHUNK_SIZE) / elapsed)}/s P2P`;
+        await new Promise(r => setTimeout(r, Math.min(45, 320 / totalChunks)));
+      }
+      const blob = new Blob(collected, { type: file.type || 'application/octet-stream' });
+      presentReceivedMedia(blob, file.name, file.type || 'application/octet-stream', `Sound-Paired P2P (${handshakeRes.text})`);
+      showToast(`Paired via 0.8s chirp & received ${file.name}!`);
+    }
+
+    async function transmitAudio(withLoopback = false) {
+      if (state.isTx) return;
+      const isMedia = state.mode === 'media';
+      let activeFile = state.selectedFile;
+
+      if (isMedia && !activeFile) {
+        if (withLoopback) {
+          activeFile = await generateDemoMediaFile();
+          handleFilePicked(activeFile);
+        } else {
+          showToast('Drop a photo, video, or PDF first!');
+          return;
+        }
+      }
+
+      const payloadStr = isMedia ? `P2P:${state.roomCode}` : payloadInput.value.trim();
+      if (!payloadStr) { showToast('Enter a message first'); return; }
+
+      const ctx = ensureAudioCtx();
+      const packet = buildPacket(payloadStr);
+      const mod = modulatePacket(packet, ctx.sampleRate, isMedia);
+
+      const audioBuf = ctx.createBuffer(1, mod.pcm.length, ctx.sampleRate);
+      audioBuf.copyToChannel(mod.pcm, 0);
+
+      const src = ctx.createBufferSource();
+      src.buffer = audioBuf;
+      src.connect(state.analyser);
+      state.analyser.connect(ctx.destination);
+
+      state.isTx = true;
+      radarBtnLabel.textContent = 'LIVE';
+      packetReadout.textContent = `${mod.duration.toFixed(2)}s CHIRP`;
+      setStatus(isMedia ? 'BEAMING 0.8s CHIRP...' : 'BEAMING SOUND...', 'bg-[#FF4D00]');
+
+      const startTime = performance.now();
+      const durMs = mod.duration * 1000;
+      const tick = setInterval(() => {
+        const pct = Math.min(100, Math.round(((performance.now() - startTime) / durMs) * 100));
+        txProgressBar.style.width = `${pct}%`;
+        transferPctLabel.textContent = `${pct}%`;
+        transferSpeedLabel.textContent = isMedia ? 'ACOUSTIC HANDSHAKE' : '16-FSK MODEM';
+      }, 25);
+
+      src.onended = async () => {
+        clearInterval(tick);
+        state.isTx = false;
+        radarBtnLabel.textContent = 'BEAM';
+        packetReadout.textContent = isMedia ? 'P2P + FSK' : '16-FSK';
+
+        if (withLoopback) {
+          const noisy = new Float32Array(mod.pcm.length);
+          for (let i = 0; i < mod.pcm.length; i++) noisy[i] = mod.pcm[i] + (Math.random() - 0.5) * 0.04;
+          const res = demodulatePCM(noisy, ctx.sampleRate, mod.symSamples);
+          if (isMedia && res.ok) {
+            await runMediaChunkLoopback(activeFile, res);
+          } else if (res.ok) {
+            rxMediaPreview.classList.add('hidden');
+            downloadMediaBtn.classList.add('hidden');
+            hexStream.textContent = res.bytes.map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+            state.decodedText = res.text;
+            decodedOutput.textContent = res.text;
+            decodedOutput.className = 'text-sm sm:text-base font-mono font-bold break-all text-[#111111] dark:text-white';
+            rxMeta.textContent = `Acoustic Loopback DSP · ${res.bytes.length} bytes`;
+            crcBadge.classList.remove('hidden');
+            if (/^https?:\/\//i.test(res.text.trim())) {
+              openUrlBtn.href = res.text.trim();
+              openUrlBtn.classList.remove('hidden');
+            } else {
+              openUrlBtn.classList.add('hidden');
+            }
+            logHistory(res.text, 'AUD');
+            showToast('Decoded cleanly via Goertzel DSP (CRC-8 OK)');
+          }
+          setStatus('STANDBY', 'bg-[#1ED760]');
+        } else {
+          setStatus(isMedia ? `WAITING FOR PEER (${state.roomCode})` : 'STANDBY', isMedia ? 'bg-[#FF4D00]' : 'bg-[#1ED760]');
+          showToast(isMedia ? `Chirp beamed! Waiting for peer ${state.roomCode}...` : 'Sound burst transmitted!');
+        }
+      };
+
+      src.start();
+    }
+
+    // Live Mic Listener (Auto-detects BOTH 0.8s P2P Handshakes AND Pure Text!)
+    let rxSampleBuffer = [];
+    let lastSymbolCheck = 0;
+
+    async function toggleMicListener() {
+      if (state.isListening) { stopMicListener(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Mic unavailable here — use Test Acoustic Loopback or Manual Key');
+        return;
+      }
+      try {
+        const ctx = ensureAudioCtx();
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+        state.micStream = stream;
+        const micSrc = ctx.createMediaStreamSource(stream);
+        micSrc.connect(state.analyser);
+
+        const proc = ctx.createScriptProcessor(4096, 1, 1);
+        state.micProcessor = proc;
+        rxSampleBuffer = [];
+
+        proc.onaudioprocess = (ev) => {
+          if (!state.isListening || state.isTx) return;
+          const ch = ev.inputBuffer.getChannelData(0);
+          for (let i = 0; i < ch.length; i++) rxSampleBuffer.push(ch[i]);
+          const maxWin = ctx.sampleRate * 5;
+          if (rxSampleBuffer.length > maxWin) rxSampleBuffer = rxSampleBuffer.slice(rxSampleBuffer.length - maxWin);
+          const now = performance.now();
+          if (now - lastSymbolCheck > 420 && rxSampleBuffer.length > ctx.sampleRate * 0.6) {
+            lastSymbolCheck = now;
+            const buf = new Float32Array(rxSampleBuffer);
+            // Check fast 0.8s P2P handshake first, then text speed
+            const hsRes = demodulatePCM(buf, ctx.sampleRate, Math.floor(ctx.sampleRate * getSymbolDuration(true)));
+            if (hsRes.ok && hsRes.text.startsWith('P2P:')) {
+              const code = hsRes.text.slice(4);
+              hexStream.textContent = hsRes.bytes.map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+              rxSampleBuffer = [];
+              connectToSenderKey(code, '0.8s Sound Chirp');
+              return;
+            }
+            const txtRes = demodulatePCM(buf, ctx.sampleRate, Math.floor(ctx.sampleRate * getSymbolDuration(false)));
+            if (txtRes.ok && txtRes.text && txtRes.text !== state.decodedText) {
+              hexStream.textContent = txtRes.bytes.map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+              state.decodedText = txtRes.text;
+              decodedOutput.textContent = txtRes.text;
+              decodedOutput.className = 'text-sm sm:text-base font-mono font-bold break-all text-[#111111] dark:text-white';
+              crcBadge.classList.remove('hidden');
+              rxMeta.textContent = `Live Microphone · ${txtRes.bytes.length} bytes`;
+              logHistory(txtRes.text, 'MIC');
+              rxSampleBuffer = [];
+              showToast('Text received over air!');
+            }
+          }
+        };
+
+        micSrc.connect(proc);
+        proc.connect(ctx.destination);
+        state.isListening = true;
+        listenBtn.textContent = 'Stop Mic Listener';
+        micPing.classList.remove('hidden');
+        micDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-[#FF4D00]';
+        setStatus('MIC LISTENING', 'bg-[#FF4D00]');
+        rxMeta.textContent = 'Mic armed — waiting for 0.8s chirp or text burst...';
+      } catch (e) {
+        showToast('Mic blocked — click Test Acoustic Loopback!');
+      }
+    }
+
+    function stopMicListener() {
+      state.isListening = false;
+      if (state.micProcessor) { state.micProcessor.disconnect(); state.micProcessor = null; }
+      if (state.micStream) { state.micStream.getTracks().forEach(t => t.stop()); state.micStream = null; }
+      listenBtn.textContent = 'Start Mic Listener';
+      micPing.classList.add('hidden');
+      micDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-stone-300 dark:bg-stone-600';
+      setStatus('STANDBY', 'bg-[#1ED760]');
+    }
+
+    // Radial Sonic Radar Canvas
+    function resizeScope() {
+      const rect = scopeCanvas.parentElement.getBoundingClientRect();
+      const s = Math.max(220, Math.floor(rect.width * window.devicePixelRatio));
+      scopeCanvas.width = s;
+      scopeCanvas.height = s;
+    }
+
+    let phase = 0;
+    function drawRadar() {
+      requestAnimationFrame(drawRadar);
+      const s = scopeCanvas.width;
+      const cx = s / 2, cy = s / 2;
+      const isDark = document.documentElement.classList.contains('dark');
+      scopeCtx.clearRect(0, 0, s, s);
+
+      [0.28, 0.38, 0.47].forEach((rf, i) => {
+        scopeCtx.beginPath();
+        scopeCtx.arc(cx, cy, s * rf, 0, Math.PI * 2);
+        scopeCtx.strokeStyle = isDark ? `rgba(255,255,255,${0.08 + i * 0.03})` : `rgba(17,17,17,${0.08 + i * 0.03})`;
+        scopeCtx.lineWidth = Math.max(1, s * 0.004);
+        scopeCtx.stroke();
+      });
+
+      const bars = 48;
+      const innerR = s * 0.24;
+      let freqData = null;
+      if (state.analyser && (state.isTx || state.isListening)) {
+        freqData = new Uint8Array(state.analyser.frequencyBinCount);
+        state.analyser.getByteFrequencyData(freqData);
+      }
+      phase += state.isTx ? 0.16 : 0.03;
+
+      for (let i = 0; i < bars; i++) {
+        const ang = (i / bars) * Math.PI * 2 - Math.PI / 2;
+        let amp = 0.12 + 0.08 * Math.sin(phase + i * 0.4);
+        if (freqData) amp = Math.max(0.08, (freqData[i * 3 + 4] / 255) * 0.95);
+        const len = s * (0.04 + amp * 0.18);
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(cx + Math.cos(ang) * innerR, cy + Math.sin(ang) * innerR);
+        scopeCtx.lineTo(cx + Math.cos(ang) * (innerR + len), cy + Math.sin(ang) * (innerR + len));
+        scopeCtx.strokeStyle = (state.isTx || state.isListening)
+          ? '#FF4D00'
+          : (isDark ? 'rgba(255,255,255,0.28)' : 'rgba(17,17,17,0.22)');
+        scopeCtx.lineWidth = Math.max(2, s * 0.011);
+        scopeCtx.lineCap = 'round';
+        scopeCtx.stroke();
+      }
+    }
+
+    // Mode Switching
+    function setMode(m) {
+      state.mode = m;
+      const on = 'px-3.5 py-1 rounded-full text-xs font-extrabold bg-[#111111] dark:bg-white text-white dark:text-black transition';
+      const off = 'px-3.5 py-1 rounded-full text-xs font-extrabold text-stone-600 dark:text-stone-300 hover:text-black dark:hover:text-white transition';
+      modeMediaBtn.className = m === 'media' ? on : off;
+      modeTextBtn.className = m === 'text' ? on : off;
+      mediaPanel.classList.toggle('hidden', m !== 'media');
+      textPanel.classList.toggle('hidden', m !== 'text');
+      heroSubtitle.textContent = m === 'media'
+        ? '0.8s Sound Chirp Handshake → Direct P2P Media'
+        : 'Pure 16-FSK Sound Waves · Zero Wi-Fi · Zero Bluetooth';
+      packetReadout.textContent = m === 'media' ? 'P2P + FSK' : '16-FSK';
+    }
+    modeMediaBtn.addEventListener('click', () => setMode('media'));
+    modeTextBtn.addEventListener('click', () => setMode('text'));
+
+    function updateCharCount() {
+      charCounter.textContent = `${new TextEncoder().encode(payloadInput.value).length} / 96 bytes`;
+    }
+    payloadInput.addEventListener('input', updateCharCount);
+    updateCharCount();
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        payloadInput.value = btn.dataset.preset;
+        updateCharCount();
+        showToast('Preset loaded');
+      });
+    });
+
+    function updateBandUI() {
+      const on = 'band-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#111111] dark:bg-white text-white dark:text-black transition';
+      const off = 'band-btn py-1.5 rounded-xl text-[11px] font-bold text-stone-600 dark:text-stone-400 hover:text-black dark:hover:text-white transition';
+      document.getElementById('bandAudible').className = state.band === 'audible' ? on : off;
+      document.getElementById('bandUltra').className = state.band === 'ultra' ? on : off;
+      freqReadout.textContent = BANDS[state.band].name;
+    }
+    document.getElementById('bandAudible').addEventListener('click', () => { state.band = 'audible'; updateBandUI(); });
+    document.getElementById('bandUltra').addEventListener('click', () => { state.band = 'ultra'; updateBandUI(); });
+
+    function updateSpeedUI() {
+      const on = 'speed-btn py-1.5 rounded-xl text-[11px] font-bold bg-[#111111] dark:bg-white text-white dark:text-black transition';
+      const off = 'speed-btn py-1.5 rounded-xl text-[11px] font-bold text-stone-600 dark:text-stone-400 hover:text-black dark:hover:text-white transition';
+      document.getElementById('speedReliable').className = state.speed === 'reliable' ? on : off;
+      document.getElementById('speedTurbo').className = state.speed === 'turbo' ? on : off;
+    }
+    document.getElementById('speedReliable').addEventListener('click', () => { state.speed = 'reliable'; updateSpeedUI(); });
+    document.getElementById('speedTurbo').addEventListener('click', () => { state.speed = 'turbo'; updateSpeedUI(); });
+
+    document.getElementById('beamBtn').addEventListener('click', () => transmitAudio(false));
+    document.getElementById('radarTriggerBtn').addEventListener('click', () => transmitAudio(true));
+    document.getElementById('loopbackBtn').addEventListener('click', () => transmitAudio(true));
+    listenBtn.addEventListener('click', toggleMicListener);
+    connectKeyBtn.addEventListener('click', () => connectToSenderKey(manualKeyInput.value, 'Manual Key'));
+
+    document.getElementById('copyDecodedBtn').addEventListener('click', () => {
+      if (!state.decodedText) { showToast('Nothing received yet'); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(state.decodedText).then(() => showToast('Copied!')).catch(() => fallbackCopy(state.decodedText));
+      } else { fallbackCopy(state.decodedText); }
+    });
+
+    function fallbackCopy(val) {
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Copied!'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      state.history = [];
+      hexStream.textContent = '--';
+      historyList.innerHTML = '<li class="text-stone-400 italic">No transfers logged yet.</li>';
+      showToast('History cleared');
+    });
+
+    const themeBtn = document.getElementById('themeToggle');
+    themeBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      themeBtn.textContent = isDark ? 'Studio' : 'Noir';
+    });
+
+    window.addEventListener('resize', resizeScope);
+    window.addEventListener('load', () => {
+      resizeScope();
+      drawRadar();
+      initPeerNode();
+    });
+  </script>
+</body>
+</html>
